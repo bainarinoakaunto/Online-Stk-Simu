@@ -467,8 +467,41 @@ document.addEventListener('DOMContentLoaded', function () {
 document.documentElement.classList.add('bid-auth-pending');</script>
     <script src="https://bainarinoakaunto.github.io/b-id/b-id.js"></script>
 
+
+<style id="sns-law-policy-modal-style">
+#sns-law-policy-modal{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.88)}
+#sns-law-policy-modal .sns-law-policy-card{width:min(620px,100%);max-height:88vh;overflow:auto;padding:25px;background:#151922;color:#f0f4f8;border:1px solid #354057;border-radius:12px;box-shadow:0 18px 55px rgba(0,0,0,.45)}
+#sns-law-policy-modal h2{font-size:1.18rem;line-height:1.5;margin:0 0 8px;color:#fff}
+#sns-law-policy-modal .sns-law-policy-date{font-size:.78rem;color:#9eacc1;margin-bottom:16px}
+#sns-law-policy-modal p,#sns-law-policy-modal li{font-size:.9rem;line-height:1.75;color:#d4dce8}
+#sns-law-policy-modal ul{padding-left:1.3rem;margin:8px 0 14px}
+#sns-law-policy-modal .sns-law-policy-note{margin-top:13px;padding:11px 13px;border-left:3px solid #7892bd;background:#202d42;font-size:.82rem}
+#sns-law-policy-modal button{display:block;width:100%;margin-top:18px;padding:12px 16px;border:0;border-radius:7px;background:#2962ff;color:#fff;font-weight:700;font-size:.95rem;cursor:pointer}
+#sns-law-policy-modal button:hover{filter:brightness(1.1)}
+@media(max-width:520px){#sns-law-policy-modal{padding:10px}#sns-law-policy-modal .sns-law-policy-card{padding:19px 16px;max-height:92vh}}
+</style>
+
 </head>
 <body>
+
+<div id="sns-law-policy-modal" role="dialog" aria-modal="true" aria-labelledby="sns-law-policy-title">
+  <div class="sns-law-policy-card">
+    <h2 id="sns-law-policy-title">【重要】SNS等に関する法改正の検討を踏まえた対応方針</h2>
+    <div class="sns-law-policy-date">BAINARI 運営声明｜2026年12月19日</div>
+    <p>政府において、青少年のインターネット利用環境に関する制度の見直しが検討されています。2026年12月19日時点では、最終報告が取りまとめられた段階であり、改正法の成立・施行や、個々のサービスへの適用が確定したものではありません。</p>
+    <p>BAINARIは、今後、法案および正式な法令・ガイドラインの内容を確認し、株シミュレーターONLINEの機能や利用実態を踏まえて、適用の有無と必要な対応を確認します。</p>
+    <ul>
+      <li>関係法令・ガイドラインの確認</li>
+      <li>必要に応じた利用条件・アカウント管理の見直し</li>
+      <li>法令上必要となる場合の機能変更・制限・一時停止</li>
+      <li>必要に応じた利用規約・プライバシー関連案内の更新</li>
+    </ul>
+    <p>株シミュレーターONLINEは、架空の企業・株価を使用するシミュレーションサービスであり、実際の株式取引を行うものではありません。</p>
+    <div class="sns-law-policy-note">現時点で、法改正を理由とするサービスの利用停止や利用条件の変更が決定したものではありません。今後、対応が必要となった場合は、公式ホームページおよび本サービス内でお知らせします。</div>
+    <button type="button" onclick="document.getElementById('sns-law-policy-modal').style.display='none'">確認して閉じる</button>
+  </div>
+</div>
+
 <div id="bid-auth-screen" role="status" aria-live="polite"><div class="bid-auth-card"><div class="bid-auth-mark">B! ID</div><p>ログイン状態を確認しています。<br>確認後、株シミュレーターを開きます。</p><div class="bid-auth-spinner" aria-hidden="true"></div></div></div>
 
     <header><div class="logo">
