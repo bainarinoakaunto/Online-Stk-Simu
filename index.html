@@ -1635,78 +1635,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
 
 
 
-        // ===== アクセス情報の記録 =====
-        function getAccessDevice() {
-            const ua = navigator.userAgent.toLowerCase();
-            if (/ipad|tablet/.test(ua)) return 'タブレット';
-            if (/mobi|iphone|ipod|android/.test(ua)) return 'スマートフォン';
-            return 'PC';
-        }
-
-        function getAccessOS() {
-            const ua = navigator.userAgent;
-            if (/windows nt/i.test(ua)) return 'Windows';
-            if (/android/i.test(ua)) return 'Android';
-            if (/iphone|ipad|ipod/i.test(ua)) return 'iOS / iPadOS';
-            if (/mac os x/i.test(ua)) return 'macOS';
-            if (/cros/i.test(ua)) return 'ChromeOS';
-            if (/linux/i.test(ua)) return 'Linux';
-            return 'その他';
-        }
-
-        function getAccessBrowser() {
-            const ua = navigator.userAgent;
-            if (/edg\//i.test(ua)) return 'Microsoft Edge';
-            if (/opr\//i.test(ua) || /opera/i.test(ua)) return 'Opera';
-            if (/chrome\//i.test(ua) && !/edg\//i.test(ua)) return 'Google Chrome';
-            if (/firefox\//i.test(ua)) return 'Mozilla Firefox';
-            if (/safari\//i.test(ua) && !/chrome\//i.test(ua)) return 'Safari';
-            return 'その他';
-        }
-
-        function recordAccessInfo() {
-            try {
-                const form = document.getElementById('accessRecordForm');
-                if (!form) return;
-
-                const now = new Date();
-                const accessDate = now.getFullYear() + '/' +
-                    String(now.getMonth() + 1).padStart(2, '0') + '/' +
-                    String(now.getDate()).padStart(2, '0') + ' ' +
-                    String(now.getHours()).padStart(2, '0') + ':' +
-                    String(now.getMinutes()).padStart(2, '0') + ':' +
-                    String(now.getSeconds()).padStart(2, '0');
-
-                document.getElementById('accessRecordDate').value = accessDate;
-                document.getElementById('accessRecordUrl').value = location.href;
-                document.getElementById('accessRecordTitle').value = document.title;
-                document.getElementById('accessRecordDevice').value = getAccessDevice();
-                document.getElementById('accessRecordOS').value = getAccessOS();
-                document.getElementById('accessRecordBrowser').value = getAccessBrowser();
-
-                form.submit();
-            } catch (e) {
-                console.warn('アクセス情報の記録に失敗しました:', e);
-            }
-        }
-
-        function initAccessRecordNotice() {
-            const notice = document.getElementById('accessRecordNotice');
-            const okButton = document.getElementById('accessRecordOk');
-            const storageKey = 'bainari_access_record_notice_closed';
-
-            recordAccessInfo();
-
-            if (!notice || !okButton) return;
-            if (sessionStorage.getItem(storageKey) === '1') return;
-
-            notice.style.display = 'flex';
-            okButton.addEventListener('click', function () {
-                sessionStorage.setItem(storageKey, '1');
-                notice.style.display = 'none';
-            });
-        }
-
+        // アクセス記録は共通 access-log.js に一本化しています。
 
 
         /* ==========================================
@@ -2150,7 +2079,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                     var temporaryGate = document.getElementById('bid-auth-screen');
                     if (temporaryGate) temporaryGate.remove();
                     initApp();
-                    initAccessRecordNotice();
+
                     return;
                 }
 
@@ -2166,7 +2095,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                     var gate = document.getElementById('bid-auth-screen');
                     if (gate) gate.remove();
                     initApp();
-                    initAccessRecordNotice();
+
                 }).catch(function () {
                     document.getElementById('bid-auth-screen').innerHTML =
                         '<div class="bid-auth-card"><div class="bid-auth-mark">B! ID</div><p>ログイン確認に失敗しました。時間をおいて再読み込みしてください。</p></div>';
