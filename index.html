@@ -212,7 +212,23 @@
         .ranking-table th:first-child,.ranking-table td:first-child,.ranking-table th:nth-child(2),.ranking-table td:nth-child(2){text-align:left}
         .ranking-me{background:#eef6ff;font-weight:800}
 
-    </style>
+    
+/* 法定代理人による利用設定 */
+#lifeGuardianControlButton{position:fixed;right:14px;bottom:82px;z-index:1100;display:none;border:1px solid #365078;border-radius:999px;background:#17263d;color:#fff;padding:10px 14px;font-size:.82rem;font-weight:800;box-shadow:0 5px 18px #0005;cursor:pointer}
+#lifeGuardianControlPanel{position:fixed;inset:0;z-index:16000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,10,20,.82);overflow:auto}
+.life-gcp-card{width:min(620px,100%);max-height:92vh;overflow:auto;background:#fff;color:#20334d;border-radius:16px;padding:22px;box-shadow:0 18px 55px #0005}
+.life-gcp-card h2{color:#174d8d;font-size:1.3rem;margin-bottom:8px}
+.life-gcp-card p{font-size:.84rem;line-height:1.7;color:#52657d;margin:8px 0 14px}
+.life-gcp-card label{display:block;font-size:.86rem;font-weight:700;margin:12px 0 5px}
+.life-gcp-card input[type=password],.life-gcp-card input[type=number]{width:100%;padding:11px;border:1px solid #c9d7e8;border-radius:8px;color:#20334d;background:#fff}
+.life-gcp-row{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:.88rem;color:#263c55}
+.life-gcp-row input{width:18px;height:18px}
+.life-gcp-actions{display:flex;gap:9px;margin-top:16px}
+.life-gcp-actions button{flex:1;border:0;border-radius:8px;padding:12px;font-weight:800;cursor:pointer}
+.life-gcp-primary{background:#1976e8;color:white}.life-gcp-secondary{background:#edf2f8;color:#34465d}
+#lifeGuardianControlStatus{min-height:22px;color:#a33b32;font-size:.82rem}
+
+</style>
 
     <style id="simulator-life-theme">
         :root {
@@ -2644,5 +2660,89 @@ document.documentElement.classList.add('bid-auth-pending');</script>
  },1000);
 })();
 </script>
+
+<button id="lifeGuardianControlButton" type="button" onclick="lifeGcpOpen()">保護者設定</button>
+<section id="lifeGuardianControlPanel" role="dialog" aria-modal="true" aria-labelledby="lifeGcpTitle">
+ <div class="life-gcp-card">
+  <h2 id="lifeGcpTitle">法定代理人による利用設定</h2>
+  <p>法定代理人が設定するパスワードで、この設定画面を保護します。パスワードは8文字以上にしてください。</p>
+  <div id="lifeGcpPasswordArea">
+   <label for="lifeGcpPassword">保護者パスワード</label>
+   <input id="lifeGcpPassword" type="password" autocomplete="current-password" minlength="8" placeholder="8文字以上">
+   <label for="lifeGcpPasswordConfirm" id="lifeGcpConfirmLabel">パスワード（確認）</label>
+   <input id="lifeGcpPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="もう一度入力">
+  </div>
+  <div id="lifeGcpSettings" style="display:none">
+   <h3 style="margin:16px 0 8px;color:#174d8d">利用制限の設定</h3>
+   <label for="lifeGcpDaily">1日の利用目安（分）</label>
+   <input id="lifeGcpDaily" type="number" min="15" max="240" step="15" value="60">
+   <label class="life-gcp-row"><input id="lifeGcpNight" type="checkbox"> 夜間（22:00〜翌6:00）の利用を制限する</label>
+   <label class="life-gcp-row"><input id="lifeGcpRanking" type="checkbox"> ランキング機能を利用できないようにする</label>
+   <label class="life-gcp-row"><input id="lifeGcpTrading" type="checkbox"> 仮想取引機能を利用できないようにする</label>
+   <label class="life-gcp-row"><input id="lifeGcpName" type="checkbox"> 表示名の変更時に保護者の確認を必要とする</label>
+   <p>設定はこのブラウザ内に保存されます。別端末には自動同期されません。</p>
+  </div>
+  <p style="padding:10px;background:#fff6e8;border:1px solid #f0d6a9;border-radius:8px;color:#80551b">重要：このHTML版では設定画面のパスワード保護と設定保存までを行います。取引・ランキング等の機能そのものを確実に停止するには、GAS側のサーバー処理にも制限判定を追加する必要があります。ブラウザ内の設定は利用者が書き換えられるため、強制力のある保護者管理機能ではありません。</p>
+  <div id="lifeGuardianControlStatus" aria-live="polite"></div>
+  <div class="life-gcp-actions">
+   <button type="button" class="life-gcp-secondary" onclick="lifeGcpClose()">閉じる</button>
+   <button type="button" class="life-gcp-primary" id="lifeGcpAction" onclick="lifeGcpSubmit()">設定を保存</button>
+  </div>
+ </div>
+</section>
+<script>
+(function(){
+ const KEY='lifeGuardianControlsV1', PASS='lifeGuardianPasswordV1';
+ const $=id=>document.getElementById(id);
+ let unlocked=false, hasPassword=false;
+ function profile(){try{return JSON.parse(localStorage.getItem('life_online_profile_v1')||'null')}catch(e){return null}}
+ function eligible(){const p=profile();return !!(p&&p.ageCategory==='minor'&&p.guardianConsentConfirmed===true)}
+ function b64(bytes){return btoa(String.fromCharCode.apply(null,new Uint8Array(bytes)))}
+ async function derive(password,salt){
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},material,256));
+ }
+ function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+ function showSettings(){
+  const v=load();$('lifeGcpSettings').style.display='block';$('lifeGcpPasswordArea').style.display='none';
+  $('lifeGcpDaily').value=v.dailyMinutes||60;
+  ['Night','Ranking','Trading','Name'].forEach(k=>$('lifeGcp'+k).checked===!!v[k.toLowerCase()]);
+  $('lifeGcpNight').checked=!!v.night;$('lifeGcpRanking').checked=!!v.ranking;$('lifeGcpTrading').checked=!!v.trading;$('lifeGcpName').checked=!!v.name;
+  $('lifeGcpAction').textContent='設定を保存';
+ }
+ window.lifeGcpOpen=function(){
+  if(!eligible()){alert('18歳未満として登録され、法定代理人の同意が確認された利用者のみ利用できます。');return;}
+  hasPassword=!!localStorage.getItem(PASS);unlocked=false;
+  $('lifeGcpSettings').style.display='none';$('lifeGcpPasswordArea').style.display='block';
+  $('lifeGcpConfirmLabel').style.display=hasPassword?'none':'block';$('lifeGcpPasswordConfirm').style.display=hasPassword?'none':'block';
+  $('lifeGcpPassword').value='';$('lifeGcpPasswordConfirm').value='';
+  $('lifeGcpAction').textContent=hasPassword?'ロック解除':'保護者パスワードを設定';
+  $('lifeGuardianControlPanel').style.display='flex';$('lifeGuardianControlStatus').textContent='';
+ };
+ window.lifeGcpClose=function(){$('lifeGuardianControlPanel').style.display='none';unlocked=false;};
+ window.lifeGcpSubmit=async function(){
+  const pw=$('lifeGcpPassword').value,status=$('lifeGuardianControlStatus');
+  if(!unlocked){
+   if(pw.length<8){status.textContent='パスワードは8文字以上で設定してください。';return;}
+   if(hasPassword){
+    try{const saved=JSON.parse(localStorage.getItem(PASS));const got=await derive(pw,Uint8Array.from(atob(saved.salt),c=>c.charCodeAt(0)));if(got!==saved.hash){status.textContent='パスワードが違います。';return;}}
+    catch(e){status.textContent='パスワード情報を読み込めません。';return;}
+   }else{
+    if(pw!==$('lifeGcpPasswordConfirm').value){status.textContent='確認用パスワードが一致しません。';return;}
+    const salt=crypto.getRandomValues(new Uint8Array(16));localStorage.setItem(PASS,JSON.stringify({salt:b64(salt),hash:await derive(pw,salt),version:1}));
+   }
+   unlocked=true;showSettings();status.textContent='保護者設定を開きました。';return;
+  }
+  const mins=Number($('lifeGcpDaily').value);
+  if(!Number.isInteger(mins)||mins<15||mins>240){status.textContent='利用目安は15〜240分で入力してください。';return;}
+  const v={dailyMinutes:mins,night:$('lifeGcpNight').checked,ranking:$('lifeGcpRanking').checked,trading:$('lifeGcpTrading').checked,name:$('lifeGcpName').checked,updatedAt:new Date().toISOString()};
+  localStorage.setItem(KEY,JSON.stringify(v));status.textContent='設定をこのブラウザに保存しました。';
+ };
+ function init(){const btn=$('lifeGuardianControlButton');if(btn&&eligible())btn.style.display='block';}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ window.addEventListener('storage',init);
+})();
+</script>
+
 </body>
 </html>
