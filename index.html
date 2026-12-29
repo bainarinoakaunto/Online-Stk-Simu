@@ -146,9 +146,9 @@
         .player-register-card input{width:100%;padding:12px;border:1px solid #d2deed;border-radius:9px;font-size:1rem}
         .player-register-card button{width:100%;border:0;border-radius:9px;padding:13px;background:#1976e8;color:#fff;font-weight:800;font-size:.95rem;cursor:pointer;margin-top:14px}
         .player-register-card button:disabled{opacity:.55;cursor:wait}
-        .life-legal-check-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+        .life-legal-check-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
         .player-register-card .life-legal-check-links button{margin:0;padding:10px 8px;background:#eef5ff;color:#17569b;border:1px solid #c9dcf5;font-size:.82rem}
-        @media(max-width:420px){.life-legal-check-links{grid-template-columns:1fr}}
+        @media(max-width:620px){.life-legal-check-links{grid-template-columns:1fr}}
         .life-age-confirm{display:flex!important;align-items:flex-start;gap:9px;margin:16px 0 6px!important;font-size:.82rem!important;line-height:1.55}
         .life-age-confirm input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:#1976e8}
         .player-register-card .life-age-note{font-size:.76rem;color:#a33b32;margin:4px 0 10px}
@@ -184,6 +184,11 @@
         .player-register-card .life-guardian-entry button{width:auto;margin:0;padding:11px 14px;white-space:normal;background:#1976e8;color:#fff;font-size:.82rem}
         @media(max-width:520px){.life-guardian-screen-links{grid-template-columns:1fr}.life-guardian-screen-actions{grid-template-columns:1fr}.life-guardian-entry{grid-template-columns:1fr}.player-register-card .life-guardian-entry button{width:100%}.life-guardian-screen-card{min-height:calc(100vh - 24px)}}
 
+        #lifeYouthBreakModal{position:fixed;inset:0;z-index:15000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,42,70,.62);backdrop-filter:blur(5px)}
+        .life-youth-break-card{width:min(460px,100%);padding:26px;border:1px solid #dce6f2;border-radius:18px;background:#fff;color:#20334d;box-shadow:0 18px 55px rgba(20,50,90,.2)}
+        .life-youth-break-card h2{font-size:1.25rem;color:#174d8d;margin-bottom:10px}
+        .life-youth-break-card p{font-size:.9rem;line-height:1.8;color:#52657d}
+        .life-youth-break-card button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:9px;background:#1976e8;color:#fff;font-weight:800;cursor:pointer}
         .ranking-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
         .ranking-controls select{padding:9px 12px;border:1px solid #d2deed;border-radius:8px;background:#fff;color:#20334d}
         .ranking-table-wrap{overflow-x:auto}
@@ -714,6 +719,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             <div class="life-legal-check-links">
                 <button type="button" onclick="lifeOpenLegal('terms')">📄 利用規約を確認する</button>
                 <button type="button" onclick="lifeOpenLegal('privacy')">🔒 プライバシーポリシーを確認する</button>
+                <button type="button" onclick="lifeOpenLegal('safety')">🛡️ こどもの安全利用ガイド</button>
             </div>
             <fieldset class="life-age-category">
                 <legend>年齢について確認してください</legend>
@@ -752,6 +758,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 <div class="life-guardian-screen-links">
                     <button type="button" onclick="lifeOpenLegal('terms')">📄 利用規約を読む</button>
                     <button type="button" onclick="lifeOpenLegal('privacy')">🔒 プライバシーポリシーを読む</button>
+                    <button type="button" onclick="lifeOpenLegal('safety')">🛡️ 安全利用ガイドを読む</button>
                 </div>
             </div>
             <label class="life-guardian-screen-check"><input id="lifeGuardianScreenCheck" type="checkbox" onchange="lifeGuardianScreenCheckChanged()" /> <span>私は法定代理人本人です。上記の説明と利用規約・プライバシーポリシーを確認し、18歳未満の利用者が本サービスを利用することに同意します。</span></label>
@@ -1730,8 +1737,8 @@ document.documentElement.classList.add('bid-auth-pending');</script>
         ========================================================= */
         const LIFE_API_URL = 'https://script.google.com/macros/s/AKfycbzsv7QpCe4t1RF70xP0wtsqZVNgT3UUIp5DJptalhjxwd-V8qoJMXGyioa79b3blZ1a/exec';
         const LIFE_PROFILE_KEY = 'life_online_profile_v1';
-        const LIFE_TERMS_VERSION = '2026-11-17-3';
-        const LIFE_PRIVACY_VERSION = '2026-11-17-2';
+        const LIFE_TERMS_VERSION = '2026-12-29-1';
+        const LIFE_PRIVACY_VERSION = '2026-12-29-1';
         const LIFE_INITIAL_CASH = 1000000;
         let lifeProfile = null;
         let lifePollTimer = null;
@@ -1756,6 +1763,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 : p.ageCategory === 'minor' && p.guardianConsentRequired === true && p.guardianConsentConfirmed === true);
             return !!(p && validAgeCategory && p.ageStatusVersion === '2026-11-17-1' &&
                 p.ageConfirmed === true && guardianValid &&
+                p.youthSafetyMode === (p.ageCategory === 'minor') &&
                 p.termsAccepted === true && p.privacyAccepted === true &&
                 p.termsVersion === LIFE_TERMS_VERSION && p.privacyVersion === LIFE_PRIVACY_VERSION &&
                 typeof p.consentAt === 'string' && p.consentAt.length > 0);
@@ -1843,6 +1851,13 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             if(!termsAccepted||!privacyAccepted){lifeSetStatus('利用規約とプライバシーポリシーの両方への同意が必要です。');return;}
             const name=(document.getElementById('playerNameInput')?.value||'').trim();
             if(name.length<1||name.length>16){lifeSetStatus('利用者名は1〜16文字で入力してください。');return;}
+            const lowerName=name.toLowerCase();
+            if(lowerName.includes('@') || /https?:\/\/|www\./i.test(name) || /(?:LINE|Instagram|インスタ|Discord|TikTok|X\s*ID)\s*[:：@]/i.test(name) || /\d{10,11}/.test(name)){
+                lifeSetStatus('メールアドレス・電話番号・URL・SNSアカウント等を含む利用者名は登録できません。個人情報を含まない名前に変更してください。');return;
+            }
+            if(/(?:死ね|消えろ|殺す|くたばれ|ばか|バカ|アホ|あほ|差別|詐欺師)/i.test(name)){
+                lifeSetStatus('他人を傷つける表現や不適切な利用者名は登録できません。別の名前に変更してください。');return;
+            }
             const btn=document.getElementById('playerRegisterButton');if(btn)btn.disabled=true;
             lifeSetStatus('同意情報を保存しています...');
             const consentAt=new Date().toISOString();
@@ -1852,6 +1867,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 guardianConsentRequired:guardianRequired,
                 guardianConsentConfirmed:guardianRequired?guardianConfirmed:false,
                 termsAccepted:true,privacyAccepted:true,
+                youthSafetyMode:ageCategory==='minor',
                 termsVersion:LIFE_TERMS_VERSION,privacyVersion:LIFE_PRIVACY_VERSION,
                 consentAt
             };
@@ -2113,6 +2129,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
    <div class="life-settings-row"><span>利用者名</span><span class="life-settings-value" id="life-settings-name">未登録</span></div>
    <div class="life-settings-row"><span>年齢区分</span><span class="life-settings-value" id="life-settings-age">未確認</span></div>
    <div class="life-settings-row"><span>法定代理人の同意</span><span class="life-settings-value" id="life-settings-guardian">未確認</span></div>
+   <div class="life-settings-row"><span>未成年者向け安全モード</span><span class="life-settings-value" id="life-settings-youth-mode">未確認</span></div>
    <div class="life-settings-row"><span>利用規約への同意</span><span class="life-settings-value" id="life-settings-terms">未確認</span></div>
    <div class="life-settings-row"><span>プライバシーポリシーへの同意</span><span class="life-settings-value" id="life-settings-privacy">未確認</span></div>
    <div class="life-settings-row"><span>同意日時</span><span class="life-settings-value" id="life-settings-date">—</span></div>
@@ -2121,6 +2138,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
   <div class="life-settings-group"><h3>📄 規約・個人情報</h3>
    <button class="life-settings-action" type="button" onclick="lifeCloseSettings();lifeOpenLegal('terms')">利用規約を確認する　›</button>
    <button class="life-settings-action" type="button" onclick="lifeCloseSettings();lifeOpenLegal('privacy')">プライバシーポリシーを確認する　›</button>
+   <button class="life-settings-action" type="button" onclick="lifeCloseSettings();lifeOpenLegal('safety')">こどもの安全利用ガイドを確認する　›</button>
    <button class="life-settings-action" type="button" onclick="lifeShowConsentDetails()">同意内容を確認する　›</button>
    <p class="life-settings-note">ここでは現在の同意状況を確認できます。確認してもログイン情報・同意情報・取引記録は変更または削除されません。</p>
   </div>
@@ -2141,6 +2159,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
   set('life-settings-name',p&&p.name?p.name:'未登録');
   set('life-settings-age',p&&p.ageCategory==='adult'?'18歳以上':p&&p.ageCategory==='minor'?'13歳以上18歳未満':'未確認');
   set('life-settings-guardian',p&&p.ageCategory==='adult'?'対象外（18歳以上）':p&&p.guardianConsentConfirmed===true?'同意確認済み':'未確認');
+  set('life-settings-youth-mode',p&&p.youthSafetyMode===true?'有効（未成年者向け）':p&&p.ageCategory==='adult'?'対象外（18歳以上）':'未確認');
   set('life-settings-terms',p&&p.termsAccepted===true?'同意済み':'未同意');
   set('life-settings-privacy',p&&p.privacyAccepted===true?'同意済み':'未同意');
   set('life-settings-date',p&&p.consentAt?new Date(p.consentAt).toLocaleString('ja-JP'):'—');
@@ -2174,7 +2193,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
     (function(){
         const lifeLegalDocuments={
             terms:{title:'利用規約',html:`
-                <p><strong>制定・改定日：2026年11月17日</strong></p>
+                <p><strong>制定・改定日：2026年12月29日</strong></p>
                 <p>この利用規約（以下「本規約」といいます。）は、株シミュレーターLIFEオンライン（以下「本サービス」といいます。）の利用条件を定めるものです。本サービスを利用する方（以下「利用者」といいます。）は、本規約の内容を確認し、同意したうえで利用してください。</p>
 
                 <h3>第1条（本サービスの目的と内容）</h3>
@@ -2251,17 +2270,42 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 <p>2. 通信障害、サーバー障害、外部サービスの停止、メンテナンス、端末・ブラウザの不具合、利用者の操作その他の事情により、データの遅延、欠落、消失または表示の不整合が生じる場合があります。</p>
                 <p>3. 運営者は、法令上免責が認められない場合を除き、本サービスの利用または利用不能によって生じた損害について責任を負いません。運営者に故意または重大な過失がある場合など、法令により責任が制限できない場合はこの限りではありません。</p>
 
-                <h3>第14条（規約の変更）</h3>
+                <h3>第14条（未成年者の安全利用）</h3>
+                <p>1. 本サービスは13歳未満の方の利用を認めません。18歳未満の利用者は、法定代理人の同意を得たうえで利用してください。</p>
+                <p>2. 利用者は、実名、住所、電話番号、学校名、メールアドレス、SNSアカウント、顔写真その他の個人情報を表示名や問い合わせ内容に不用意に含めないでください。</p>
+                <p>3. 本サービスでは、利用者同士のチャット、ダイレクトメッセージ、自由投稿等の交流機能を提供していません。ランキング上の表示名や成績を使った嫌がらせ、個人特定、勧誘等は禁止します。</p>
+                <p>4. 未成年者向け安全モードでは、利用時間の目安として60分ごとに休憩案内を表示します。これは利用時間の法的上限ではありません。</p>
+                <p>5. 運営者は、利用者の安全確保のため、必要に応じて機能の制限、表示名の変更要求、ランキング非表示、アカウント停止等の措置を行う場合があります。</p>
+
+                <h3>第15条（規約の変更）</h3>
                 <p>運営者は、法令の改正、サービス内容の変更その他必要がある場合、本規約を変更することがあります。変更後の規約は、本サービス上に掲載した時点または掲載時に別途定めた時点から適用されます。重要な変更については、可能な範囲で本サービス上に案内します。</p>
 
-                <h3>第15条（準拠法・協議）</h3>
+                <h3>第16条（準拠法・協議）</h3>
                 <p>本規約は日本法に準拠します。本サービスまたは本規約に関して疑問や問題が生じた場合、運営者と利用者は、関係法令に従い、誠実に解決を図るものとします。</p>
 
-                <h3>第16条（お問い合わせ）</h3>
+                <h3>第17条（お問い合わせ）</h3>
                 <p>本サービスに関する問い合わせは、本サービスまたは運営者が別途案内する連絡先・窓口から行ってください。問い合わせの際には、パスワード、認証トークン、復旧用ファイル等の秘密情報を送信しないでください。</p>
             `},
+            safety:{title:'こどもの安全利用ガイドライン',html:`
+                <p><strong>制定日：2026年12月29日</strong></p>
+                <p>本ガイドラインは、株シミュレーターLIFEオンラインを子どもを含む利用者が安全に利用できるようにするための運営上の方針です。政府の検討会による報告書等を参考にしていますが、法案・法令への適合や、法的義務の履行を保証するものではありません。</p>
+                <h3>1. 本サービスの機能とリスク</h3>
+                <p>本サービスは、架空の資金・銘柄を用いる株式取引シミュレーションです。現在、利用者同士のチャット、ダイレクトメッセージ、自由投稿、友だち検索、位置情報共有、マッチング、無限スクロールによる投稿閲覧機能は提供していません。ランキングでは表示名やシミュレーション成績が他の利用者に表示される場合があります。</p>
+                <h3>2. 年齢確認と保護者の関与</h3>
+                <ul><li>利用対象は13歳以上です。13歳未満の利用は認めません。</li><li>18歳未満の利用者には、法定代理人の同意確認を求めます。</li><li>年齢区分は登録時の自己申告による確認であり、公的身分証等による本人確認ではありません。</li><li>未成年者向け安全モードを有効にし、休憩案内を表示します。</li></ul>
+                <h3>3. 個人情報・表示名の保護</h3>
+                <ul><li>表示名に実名、住所、電話番号、メールアドレス、学校名、SNSアカウント、URL等を含めないでください。</li><li>個人情報を含む可能性のある表示名や、他人を傷つける表現は登録時に拒否する仕組みを設けます。</li><li>ランキングには個人を特定できる情報を使用しないでください。</li><li>利用者ID、認証情報、復旧ファイルを他人に共有しないでください。</li></ul>
+                <h3>4. 利用時間と休憩</h3>
+                <p>未成年者向け安全モードでは、ページを前面表示して利用している時間を目安に、60分ごとに休憩を促す案内を表示します。これは法律で定められた利用上限ではなく、利用を強制停止する機能でもありません。利用者と保護者が生活状況に応じて利用時間を調整してください。</p>
+                <h3>5. 不適切な行為への対応</h3>
+                <p>誹謗中傷、差別、脅迫、なりすまし、個人情報の公開、嫌がらせ、不正アクセス、ランキング操作等を禁止します。違反が確認された場合、警告、表示名変更、ランキング非表示、機能制限、アカウント停止等を行う場合があります。実際のアカウント停止にはサーバー側の管理機能が必要です。</p>
+                <h3>6. 困ったとき</h3>
+                <p>不安なことや不適切な表示を見つけた場合は、保護者等の信頼できる大人に相談し、運営者が案内する問い合わせ窓口から連絡してください。緊急の危険がある場合は、身近な大人や公的な相談窓口に相談してください。</p>
+                <h3>7. 見直し</h3>
+                <p>サービス機能、利用状況、関係法令・政府指針の変更に応じて、本ガイドラインと安全対策を見直します。チャット、投稿、レコメンド等の交流機能を追加する場合は、公開前に改めてリスク評価と安全対策を行います。</p>
+            `},
             privacy:{title:'プライバシーポリシー',html:`
-                <p><strong>制定・改定日：2026年11月17日</strong></p>
+                <p><strong>制定・改定日：2026年12月29日</strong></p>
                 <p>株シミュレーターLIFEオンライン（以下「本サービス」といいます。）では、利用者に関する情報を適切に取り扱うことが重要であると考えています。本ポリシーでは、本サービスが取り扱う情報、その利用目的、保存方法および利用者が確認できる事項について説明します。</p>
 
                 <h3>第1条（基本方針）</h3>
@@ -2327,10 +2371,16 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 <h3>第12条（未成年の利用者へのお願い）</h3>
                 <p>未成年の利用者は、表示名や問い合わせ内容に実名、住所、電話番号、学校名、顔写真、SNSアカウント等の個人情報を含めないよう注意してください。復旧用ファイルや利用者ID等も、友人を含む第三者に共有しないでください。個人情報の扱いに不安がある場合は、保護者や学校関係者に相談してください。</p>
 
-                <h3>第13条（本ポリシーの変更）</h3>
+                <h3>第13条（未成年者の安全利用に関する情報）</h3>
+                <p>1. 登録時に年齢区分の自己申告を求め、18歳未満の場合は法定代理人の同意確認を求めます。公的身分証や生年月日の提出は求めません。</p>
+                <p>2. 18歳未満の利用者には、ブラウザ上で未成年者向け安全モードを適用し、利用時間の目安として60分ごとに休憩案内を表示します。この案内は端末内で動作し、利用時間をサーバーへ送信するものではありません。</p>
+                <p>3. 利用者同士のチャット、ダイレクトメッセージ、自由投稿、友だち検索、位置情報共有等の機能は現在提供していません。将来これらの機能を追加する場合は、必要なリスク評価とプライバシー保護策を検討します。</p>
+                <p>4. 年齢区分や安全モードの状態は、登録に必要な範囲でブラウザ内に保存します。ブラウザのデータ削除等により、再確認が必要になる場合があります。</p>
+
+                <h3>第14条（本ポリシーの変更）</h3>
                 <p>運営者は、法令、サービス内容、利用する外部サービスまたは情報の取り扱い方法の変更等に応じて、本ポリシーを改定することがあります。変更後の内容は本サービス上に掲載します。重要な変更については、可能な範囲で本サービス上に案内します。</p>
 
-                <h3>第14条（お問い合わせ）</h3>
+                <h3>第15条（お問い合わせ）</h3>
                 <p>本ポリシーおよび情報の取り扱いに関するお問い合わせは、本サービスまたは運営者が別途案内する連絡先・窓口から行ってください。問い合わせの際、パスワード、認証トークン、復旧用ファイル等の秘密情報を送らないでください。</p>
             `}
         };
@@ -2455,5 +2505,37 @@ document.documentElement.classList.add('bid-auth-pending');</script>
 
 <script src="https://bainarinoakaunto.github.io/iroiro-group-Project/access-log.js" defer></script>
 <script src="https://bainarinoakaunto.github.io/iroiro-group-Project/maintenance.js?v=20261224-1" data-bainari-service-id="kabuonrain" defer></script>
+<div id="lifeYouthBreakModal" role="dialog" aria-modal="true" aria-labelledby="lifeYouthBreakTitle">
+ <section class="life-youth-break-card">
+  <h2 id="lifeYouthBreakTitle">🕒 少し休憩しませんか？</h2>
+  <p>一定時間利用しています。画面から目を離して休憩したり、必要に応じて保護者の方と利用時間を相談したりしてください。</p>
+  <p>この案内は利用時間の法的上限ではなく、休憩のきっかけとして表示しています。</p>
+  <button type="button" onclick="lifeDismissYouthBreak()">確認しました</button>
+ </section>
+</div>
+<script>
+(function(){
+ let activeMs=0,last=Date.now(),shown=false;
+ function minorMode(){
+  try{const p=JSON.parse(localStorage.getItem('life_online_profile_v1')||'null');return !!(p&&p.ageCategory==='minor'&&p.youthSafetyMode===true&&p.guardianConsentConfirmed===true);}
+  catch(e){return false;}
+ }
+ window.lifeDismissYouthBreak=function(){
+  const m=document.getElementById('lifeYouthBreakModal');if(m)m.style.display='none';
+  activeMs=0;shown=false;last=Date.now();
+ };
+ document.addEventListener('visibilitychange',function(){last=Date.now();});
+ setInterval(function(){
+  const now=Date.now();
+  if(minorMode()&&document.visibilityState==='visible'&&!shown){
+   activeMs+=Math.max(0,Math.min(now-last,5000));
+   if(activeMs>=60*60*1000){
+    shown=true;const m=document.getElementById('lifeYouthBreakModal');if(m)m.style.display='flex';
+   }
+  }
+  last=now;
+ },1000);
+})();
+</script>
 </body>
 </html>
