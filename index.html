@@ -2741,6 +2741,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
  function init(){const btn=$('lifeGuardianControlButton');if(btn&&eligible())btn.style.display='block';}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  window.addEventListener('storage',init);
+ const visibilityTimer=setInterval(function(){init();if(eligible()){clearInterval(visibilityTimer);}},1000);
 })();
 </script>
 
