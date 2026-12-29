@@ -1845,7 +1845,8 @@ document.documentElement.classList.add('bid-auth-pending');</script>
         function lifeCloseGuardianScreen(){
             const screen=document.getElementById('lifeGuardianScreen');
             if(screen)screen.style.display='none';
-            document.body.style.overflow='';
+            const reg=document.getElementById('playerRegistration');
+            document.body.style.overflow=reg&&reg.style.display!=='none'?'hidden':'';
         }
         function lifeConfirmGuardianConsent(){
             if(document.getElementById('lifeGuardianScreenCheck')?.checked!==true)return;
@@ -2479,7 +2480,10 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             document.body.style.overflow='hidden';
         };
         window.lifeCloseLegal=function(){
-            const modal=document.getElementById('life-legal-modal');modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';
+            const modal=document.getElementById('life-legal-modal');modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');
+            const reg=document.getElementById('playerRegistration');
+            const guardian=document.getElementById('lifeGuardianScreen');
+            document.body.style.overflow=(reg&&reg.style.display!=='none')||(guardian&&guardian.style.display!=='none')?'hidden':'';
         };
         document.getElementById('life-legal-modal').addEventListener('click',function(e){if(e.target===this)lifeCloseLegal();});
         document.addEventListener('keydown',function(e){if(e.key==='Escape')lifeCloseLegal();});
