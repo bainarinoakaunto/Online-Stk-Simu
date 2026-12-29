@@ -2,11 +2,53 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>メンテナンス中</title>
+<style>
+body {
+  margin: 0;
+  background: #f8f8f8;
+  color: #333333;
+  font-family: Arial, "Noto Sans JP", sans-serif;
+}
+#bainari-maintenance-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(48px, 12vh, 120px) 20px 40px;
+  overflow: auto;
+  background: #f8f8f8;
+  color: #333333;
+  text-align: center;
+  box-sizing: border-box;
+}
+#bainari-maintenance-screen .content {
+  width: min(700px, 100%);
+  margin: 0 auto;
+}
+#bainari-maintenance-screen h2 {
+  font-size: 24px;
+  font-weight: bold;
+  margin: 0 0 18px;
+}
+#bainari-maintenance-screen p {
+  font-size: 16px;
+  line-height: 1.9;
+  margin: 0;
+}
+</style>
 </head>
-<body bgcolor="#f8f8f8" text="#333333">
-<center><br><br><br><br><h2>ただいまメンテナンス中です</h2><p>年末年始の不正アクセス防止および安全確認のため、株シミュレーターLIFEオンラインを一時停止しています。<br><br>ご不便をおかけいたしますが、しばらく経ってから再度アクセスしてください。</p></center>
+<body>
+<main id="bainari-maintenance-screen" role="alert" aria-live="assertive">
+  <div class="content">
+    <h2>ただいまメンテナンス中です</h2>
+    <p>現在、システムメンテナンスを実施しております。<br>ご不便をおかけいたしますが、<br>しばらく経ってから再度アクセスしてください。</p>
+  </div>
+</main>
 </body>
 </html>
