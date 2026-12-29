@@ -180,6 +180,9 @@
         .life-guardian-screen-links button{border:1px solid #c9dcf5;border-radius:9px;background:#eaf3ff;color:#17569b;padding:12px;font-weight:800;cursor:pointer}
         .life-guardian-screen-check{display:flex;align-items:flex-start;gap:12px;margin:22px 0 8px;padding:16px;border:1px solid #c9dcf5;border-radius:12px;background:#f8fbff;font-size:.9rem;font-weight:700;line-height:1.75}
         .life-guardian-screen-check input{width:21px;height:21px;flex:0 0 21px;margin:2px 0 0;accent-color:#1976e8}
+        .life-guardian-identity-check{margin:14px 0 8px}
+        .life-guardian-identity-check label{display:block;font-size:.86rem;font-weight:800;color:#174d8d;margin-bottom:7px}
+        .life-guardian-identity-check input{width:100%;padding:12px;border:1px solid #c9dcf5;border-radius:9px;background:#fff;color:#20334d;font-size:1rem}
         .life-guardian-screen-note{font-size:.78rem;line-height:1.7;color:#9a5148;margin-bottom:16px}
         .life-guardian-screen-actions{display:grid;grid-template-columns:minmax(100px,.7fr) 1.5fr;gap:10px;margin-top:auto;padding-top:10px}
         .life-guardian-screen-actions button{border:0;border-radius:10px;padding:14px 12px;font-weight:800;font-size:.9rem;cursor:pointer}
@@ -775,8 +778,12 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                     <button type="button" onclick="lifeOpenLegal('safety')">🛡️ 安全利用ガイドを読む</button>
                 </div>
             </div>
-            <label class="life-guardian-screen-check"><input id="lifeGuardianScreenCheck" type="checkbox" onchange="lifeGuardianScreenCheckChanged()" /> <span>私は法定代理人本人です。上記の説明と利用規約・プライバシーポリシーを確認し、18歳未満の利用者が本サービスを利用することに同意します。</span></label>
-            <p class="life-guardian-screen-note">※法定代理人ご本人が内容を確認し、ご自身でチェックしてください。同意しない場合は登録を進めないでください。</p>
+            <div class="life-guardian-identity-check">
+                <label for="lifeGuardianIdentityPhrase">法定代理人の方へ：確認のため、次の文字を入力してください。</label>
+                <input id="lifeGuardianIdentityPhrase" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="法定代理人本人" oninput="lifeGuardianScreenCheckChanged()" />
+            </div>
+            <label class="life-guardian-screen-check"><input id="lifeGuardianScreenCheck" type="checkbox" onchange="lifeGuardianScreenCheckChanged()" /> <span>私は法定代理人本人です。利用規約・プライバシーポリシー・安全利用ガイドを確認し、18歳未満の利用者の本サービス利用に同意します。未成年者本人に代わって、私自身がこの確認を行っています。</span></label>
+            <p class="life-guardian-screen-note">※この画面は法定代理人本人による申告確認です。入力やチェックだけで本人確認・代理権の証明が完了するものではありません。法定代理人ご本人が操作してください。同意しない場合は登録を進めないでください。</p>
             <div class="life-guardian-screen-actions">
                 <button type="button" class="life-guardian-back" onclick="lifeCloseGuardianScreen()">戻る</button>
                 <button type="button" id="lifeGuardianScreenAccept" class="life-guardian-accept" disabled onclick="lifeConfirmGuardianConsent()">同意を確認して登録画面へ戻る</button>
@@ -1751,8 +1758,8 @@ document.documentElement.classList.add('bid-auth-pending');</script>
         ========================================================= */
         const LIFE_API_URL = 'https://script.google.com/macros/s/AKfycbzsv7QpCe4t1RF70xP0wtsqZVNgT3UUIp5DJptalhjxwd-V8qoJMXGyioa79b3blZ1a/exec';
         const LIFE_PROFILE_KEY = 'life_online_profile_v1';
-        const LIFE_TERMS_VERSION = '2026-12-29-2';
-        const LIFE_PRIVACY_VERSION = '2026-12-29-2';
+        const LIFE_TERMS_VERSION = '2026-12-29-3';
+        const LIFE_PRIVACY_VERSION = '2026-12-29-3';
         const LIFE_INITIAL_CASH = 1000000;
         let lifeProfile = null;
         let lifePollTimer = null;
@@ -1774,7 +1781,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             const validAgeCategory=p && (p.ageCategory === 'adult' || p.ageCategory === 'minor');
             const guardianValid=p && (p.ageCategory === 'adult'
                 ? p.guardianConsentRequired === false
-                : p.ageCategory === 'minor' && p.guardianConsentRequired === true && p.guardianConsentConfirmed === true);
+                : p.ageCategory === 'minor' && p.guardianConsentRequired === true && p.guardianConsentConfirmed === true && p.guardianConsentMethod === 'guardian-attestation-v2');
             return !!(p && validAgeCategory && p.ageStatusVersion === '2026-11-17-1' &&
                 p.ageConfirmed === true && typeof p.ageConfirmedAt === 'string' && p.ageConfirmedAt.length > 0 &&
                 guardianValid && (p.ageCategory !== 'minor' || (typeof p.guardianConsentAt === 'string' && p.guardianConsentAt.length > 0)) &&
@@ -1833,14 +1840,18 @@ document.documentElement.classList.add('bid-auth-pending');</script>
         function lifeOpenGuardianScreen(){
             const screen=document.getElementById('lifeGuardianScreen');
             const check=document.getElementById('lifeGuardianScreenCheck');
+            const phrase=document.getElementById('lifeGuardianIdentityPhrase');
             if(check)check.checked=false;
+            if(phrase)phrase.value='';
             lifeGuardianScreenCheckChanged();
             if(screen){screen.style.display='block';document.body.style.overflow='hidden';screen.scrollTop=0;}
+            setTimeout(()=>{if(phrase)phrase.focus();},0);
         }
         function lifeGuardianScreenCheckChanged(){
             const checked=document.getElementById('lifeGuardianScreenCheck')?.checked===true;
+            const phrase=(document.getElementById('lifeGuardianIdentityPhrase')?.value||'').trim();
             const accept=document.getElementById('lifeGuardianScreenAccept');
-            if(accept)accept.disabled=!checked;
+            if(accept)accept.disabled=!(checked&&phrase==='法定代理人本人');
         }
         function lifeCloseGuardianScreen(){
             const screen=document.getElementById('lifeGuardianScreen');
@@ -1849,7 +1860,10 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             document.body.style.overflow=reg&&reg.style.display!=='none'?'hidden':'';
         }
         function lifeConfirmGuardianConsent(){
-            if(document.getElementById('lifeGuardianScreenCheck')?.checked!==true)return;
+            const phrase=(document.getElementById('lifeGuardianIdentityPhrase')?.value||'').trim();
+            if(document.getElementById('lifeGuardianScreenCheck')?.checked!==true||phrase!=='法定代理人本人'){
+                alert('法定代理人ご本人が確認欄と入力欄の両方を完了してください。');return;
+            }
             const original=document.getElementById('lifeGuardianConfirm');
             if(original)original.checked=true;
             const consentAt=document.getElementById('lifeGuardianConsentAt');if(consentAt)consentAt.value=new Date().toISOString();
@@ -1889,6 +1903,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 guardianConsentRequired:guardianRequired,
                 guardianConsentConfirmed:guardianRequired?guardianConfirmed:false,
                 guardianConsentAt:guardianRequired?guardianConsentAt:'',
+                guardianConsentMethod:guardianRequired?'guardian-attestation-v2':'not-required',
                 youthSafetyMode:guardianRequired,
                 termsAccepted:true,privacyAccepted:true,
                 termsVersion:LIFE_TERMS_VERSION,privacyVersion:LIFE_PRIVACY_VERSION,consentAt
@@ -1935,6 +1950,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 guardianConsentRequired:guardianRequired,
                 guardianConsentConfirmed:guardianRequired?guardianConfirmed:false,
                 guardianConsentAt:guardianRequired?guardianConsentAt:'',
+                guardianConsentMethod:guardianRequired?'guardian-attestation-v2':'not-required',
                 termsAccepted:true,privacyAccepted:true,
                 youthSafetyMode:ageCategory==='minor',
                 termsVersion:LIFE_TERMS_VERSION,privacyVersion:LIFE_PRIVACY_VERSION,
