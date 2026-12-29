@@ -1839,6 +1839,51 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             lifeCloseGuardianScreen();
         }
 
+        function lifeShowConsentRenewal(p){
+            const reg=document.getElementById('playerRegistration');
+            const nameInput=document.getElementById('playerNameInput');
+            const button=document.getElementById('playerRegisterButton');
+            if(nameInput){nameInput.value=p&&p.name?p.name:'';nameInput.readOnly=true;}
+            document.querySelectorAll('input[name="lifeAgeCategory"]').forEach(r=>{r.checked=!!(p&&r.value===p.ageCategory);});
+            lifeAgeCategoryChanged();
+            const terms=document.getElementById('lifeTermsConfirm');if(terms)terms.checked=false;
+            const privacy=document.getElementById('lifePrivacyConfirm');if(privacy)privacy.checked=false;
+            if(button){button.textContent='同意内容を更新して利用を再開';button.onclick=lifeReconfirmExistingConsent;}
+            if(reg)reg.style.display='flex';
+            lifeSetStatus('規約・プライバシーポリシーが更新されました。内容を確認し、年齢区分と同意を再確認してください。');
+        }
+        function lifeReconfirmExistingConsent(){
+            const old=lifeGetProfile();
+            if(!old||!old.playerId||!old.token){lifeSetStatus('既存アカウント情報を確認できません。');return;}
+            const ageCategory=document.querySelector('input[name="lifeAgeCategory"]:checked')?.value||'';
+            const guardianRequired=ageCategory==='minor';
+            const guardianConfirmed=document.getElementById('lifeGuardianConfirm')?.checked===true;
+            const termsAccepted=document.getElementById('lifeTermsConfirm')?.checked===true;
+            const privacyAccepted=document.getElementById('lifePrivacyConfirm')?.checked===true;
+            if(!ageCategory){lifeSetStatus('18歳以上か、13歳以上18歳未満かを選択してください。');return;}
+            if(guardianRequired&&!guardianConfirmed){lifeSetStatus('18歳未満の場合は、法定代理人の同意確認が必要です。');return;}
+            if(!termsAccepted||!privacyAccepted){lifeSetStatus('利用規約とプライバシーポリシーの両方への同意が必要です。');return;}
+            const consentAt=new Date().toISOString();
+            const renewed={
+                ...old,ageConfirmed:true,ageCategory,ageStatusVersion:'2026-11-17-1',
+                guardianConsentRequired:guardianRequired,
+                guardianConsentConfirmed:guardianRequired?guardianConfirmed:false,
+                youthSafetyMode:guardianRequired,
+                termsAccepted:true,privacyAccepted:true,
+                termsVersion:LIFE_TERMS_VERSION,privacyVersion:LIFE_PRIVACY_VERSION,consentAt
+            };
+            try{
+                lifeSaveProfile(renewed);
+                lifeProfile=renewed;
+                const reg=document.getElementById('playerRegistration');if(reg)reg.style.display='none';
+                const nameInput=document.getElementById('playerNameInput');if(nameInput)nameInput.readOnly=false;
+                const button=document.getElementById('playerRegisterButton');
+                if(button){button.textContent='確認して登録する';button.onclick=registerOnlinePlayer;}
+                initTradeIdentifier();startLifePolling();
+                lifeSetStatus('同意情報を更新しました。既存の利用者IDとアカウントを引き継いでいます。');
+            }catch(e){lifeSetStatus(e.message||'同意情報を保存できませんでした。');}
+        }
+
         async function registerOnlinePlayer(){
             const ageCategory=document.querySelector('input[name="lifeAgeCategory"]:checked')?.value||'';
             const ageConfirmed=ageCategory==='adult'||ageCategory==='minor';
@@ -1855,7 +1900,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             if(lowerName.includes('@') || /https?:\/\/|www\./i.test(name) || /(?:LINE|Instagram|インスタ|Discord|TikTok|X\s*ID)\s*[:：@]/i.test(name) || /\d{10,11}/.test(name)){
                 lifeSetStatus('メールアドレス・電話番号・URL・SNSアカウント等を含む利用者名は登録できません。個人情報を含まない名前に変更してください。');return;
             }
-            if(/(?:死ね|消えろ|殺す|くたばれ|ばか|バカ|アホ|あほ|差別|詐欺師)/i.test(name)){
+            if(/(?:死ね|消えろ|殺す|くたばれ|くそ|クソ|fuck|shit)/i.test(name)){
                 lifeSetStatus('他人を傷つける表現や不適切な利用者名は登録できません。別の名前に変更してください。');return;
             }
             const btn=document.getElementById('playerRegisterButton');if(btn)btn.disabled=true;
@@ -1986,6 +2031,16 @@ document.documentElement.classList.add('bid-auth-pending');</script>
         initApp=function(){
             lifeProfile=lifeGetProfile();
             if(!lifeHasValidConsent(lifeProfile)){
+                if(lifeProfile&&lifeProfile.playerId&&lifeProfile.token){
+                    lifeShowConsentRenewal(lifeProfile);
+                    state={cash:LIFE_INITIAL_CASH,portfolio:{},history:[],stocks:[],usedCoupons:[]};
+                    newsList=[];
+                    runEnvironmentCheck();
+                    updateMarketTimeAndStatus();
+                    setInterval(updateMarketTimeAndStatus,1000);
+                    startPublicMarketPolling();
+                    return;
+                }
                 lifeProfile=null;
                 try{localStorage.removeItem(LIFE_PROFILE_KEY);}catch(e){}
             }
@@ -2066,7 +2121,14 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             const reader=new FileReader();reader.onload=async()=>{
                 try{const d=JSON.parse(reader.result);if(d.fileType!=='life-online-player-backup'||!d.profile?.playerId||!d.profile?.token)throw new Error('復旧ファイルの形式が違います。');
                     const r=await lifeApi('snapshot',{playerId:d.profile.playerId,token:d.profile.token});
-                    lifeSaveProfile(d.profile);applyOnlineSnapshot(r.snapshot);document.getElementById('playerRegistration').style.display='none';startLifePolling();initTradeIdentifier();alert('利用者情報を復旧しました。');
+                    lifeSaveProfile(d.profile);
+                    if(!lifeHasValidConsent(d.profile)){
+                        lifeProfile=d.profile;
+                        lifeShowConsentRenewal(d.profile);
+                        alert('復旧用ファイルの同意情報が古いため、利用規約・プライバシーポリシーへの再同意が必要です。既存アカウント情報は保持しています。');
+                        return;
+                    }
+                    applyOnlineSnapshot(r.snapshot);document.getElementById('playerRegistration').style.display='none';startLifePolling();initTradeIdentifier();alert('利用者情報を復旧しました。');
                 }catch(e){alert('復旧できませんでした。'+e.message);}finally{event.target.value='';}
             };reader.readAsText(file,'utf-8');
         };
