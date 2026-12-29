@@ -138,8 +138,16 @@
         @media(max-width:600px){.identifier-welcome-card{padding:22px}.identifier-big code{font-size:1.05rem}.identifier-welcome-actions{grid-template-columns:1fr}}
 
         /* オンライン利用者登録 */
-        #playerRegistration{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px;background:rgba(20,42,70,.62);backdrop-filter:blur(5px)}
-        .player-register-card{width:min(480px,100%);max-height:calc(100vh - 36px);overflow-y:auto;margin:auto;padding:28px;border:1px solid #dce6f2;border-radius:18px;background:#fff;color:#20334d;box-shadow:0 22px 70px rgba(20,50,90,.25)}
+        #playerRegistration{position:fixed;inset:0;z-index:13000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:#f3f7fc}
+        .player-register-card{width:min(720px,100%);min-height:min(760px,calc(100dvh - 32px));overflow:visible;margin:auto;padding:clamp(20px,4vw,36px);border:1px solid #dce6f2;border-radius:20px;background:#fff;color:#20334d;box-shadow:0 18px 55px rgba(20,50,90,.12)}
+        .player-register-card .life-register-intro{font-size:.94rem;line-height:1.8;color:#52657d}
+        .life-register-step{display:flex;align-items:center;gap:8px;margin:18px 0 10px;color:#1976e8;font-size:.76rem;font-weight:900;letter-spacing:.1em}
+        .life-register-step:before{content:"";width:24px;height:3px;border-radius:9px;background:#1976e8}
+        .life-register-panel{padding:16px;border:1px solid #e0eaf6;border-radius:13px;background:#f8fbff;margin:14px 0}
+        .life-register-panel h3{font-size:.95rem;color:#174d8d;margin:0 0 8px}
+        .life-register-panel p{margin:0;font-size:.82rem;line-height:1.75;color:#52657d}
+        .player-register-card button:focus-visible,.player-register-card input:focus-visible{outline:3px solid #8fc3ff;outline-offset:2px}
+        @media(max-width:600px){#playerRegistration{padding:0}.player-register-card{width:100%;min-height:100dvh;border:0;border-radius:0;padding:calc(22px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));box-shadow:none}}
         .player-register-card h2{font-size:1.4rem;color:#174d8d;margin-bottom:8px}
         .player-register-card p{font-size:.88rem;color:#6d7e93;line-height:1.65;margin-bottom:16px}
         .player-register-card label{display:block;font-size:.84rem;font-weight:700;margin:12px 0 5px}
@@ -711,9 +719,12 @@ document.documentElement.classList.add('bid-auth-pending');</script>
     <!-- 初回利用者登録 -->
     <div id="playerRegistration" role="dialog" aria-modal="true" aria-label="利用者登録">
         <div class="player-register-card">
-            <h2>株シミュレーター LIFE</h2>
-            <p>オンライン市場に参加するため、最初に利用者名を登録してください。利用者IDは自動発行され、このブラウザに保存されます。</p>
-            <label for="playerNameInput">利用者名</label>
+            <div class="life-register-step">FIRST SETUP / 01</div>
+            <h2>ご利用前の確認</h2>
+            <p class="life-register-intro">株シミュレーター LIFEオンラインを利用する前に、利用規約・プライバシーポリシー・安全利用ガイドを確認してください。必要な確認と同意が完了するまで、オンライン機能は利用できません。</p>
+            <div class="life-register-panel"><h3>サービスについて</h3><p>本サービスは架空の資金・銘柄を使う株式取引シミュレーションです。実際のお金や株式の売買は行いません。ランキングには利用者名やシミュレーション成績が表示される場合があります。</p></div>
+            <div class="life-register-step">02 / PROFILE</div>
+            <label for="playerNameInput">利用者名（ランキング表示名）</label>
             <input id="playerNameInput" type="text" maxlength="16" autocomplete="nickname" placeholder="表示名" />
             <p class="life-age-note">不適切な利用者名（暴言・差別表現・他人へのなりすまし・個人情報など）は禁止です。違反時は、名前の変更、ランキング非表示、アカウント停止・登録抹消等の措置を行う場合があります。</p>
             <div class="life-legal-check-links">
@@ -721,20 +732,23 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 <button type="button" onclick="lifeOpenLegal('privacy')">🔒 プライバシーポリシーを確認する</button>
                 <button type="button" onclick="lifeOpenLegal('safety')">🛡️ こどもの安全利用ガイド</button>
             </div>
+            <div class="life-register-step">03 / AGE CHECK</div>
             <fieldset class="life-age-category">
-                <legend>年齢について確認してください</legend>
+                <legend>登録時点の年齢区分を選択してください</legend>
                 <label><input type="radio" name="lifeAgeCategory" value="adult" onchange="lifeAgeCategoryChanged()" /> 私は登録時点で18歳以上です。</label>
                 <label><input type="radio" name="lifeAgeCategory" value="minor" onchange="lifeAgeCategoryChanged()" /> 私は登録時点で13歳以上18歳未満です。</label>
             </fieldset>
             <p class="life-age-note">13歳未満の方は、法定代理人の同意があっても登録・利用できません。</p>
             <input id="lifeGuardianConfirm" type="checkbox" hidden />
+            <input id="lifeGuardianConsentAt" type="hidden" value="" />
             <div class="life-guardian-entry" id="lifeGuardianEntry" style="display:none">
                 <div class="life-guardian-entry-text"><strong>18歳未満の方</strong><span id="lifeGuardianEntryStatus">法定代理人（親権者または未成年後見人）の同意確認が必要です。</span></div>
                 <button type="button" onclick="lifeOpenGuardianScreen()">法定代理人の同意を確認する</button>
             </div>
+            <div class="life-register-step">04 / AGREEMENT</div>
             <label class="life-age-confirm"><input id="lifeTermsConfirm" type="checkbox" /> 利用規約を読み、内容に同意します。</label>
             <label class="life-age-confirm"><input id="lifePrivacyConfirm" type="checkbox" /> プライバシーポリシーを読み、情報の取り扱いに同意します。</label>
-            <p class="life-age-note">13歳未満の方は、保護者の同意があっても登録・利用できません。各項目を確認できない場合、登録はできません。</p>
+            <div class="life-register-panel"><h3>同意情報の保存について</h3><p>同意内容と確認日時はこのブラウザに保存されます。ブラウザのデータ削除や規約の更新後には、再確認が必要になる場合があります。法定代理人専用画面は本人確認を行うものではなく、法定代理人本人による申告確認です。</p></div>
             <button id="playerRegisterButton" type="button" onclick="registerOnlinePlayer()">確認して登録する</button>
             <div id="onlineStatus">氏名・住所・学校名などの個人情報は入力しないでください。</div>
         </div>
@@ -1737,8 +1751,8 @@ document.documentElement.classList.add('bid-auth-pending');</script>
         ========================================================= */
         const LIFE_API_URL = 'https://script.google.com/macros/s/AKfycbzsv7QpCe4t1RF70xP0wtsqZVNgT3UUIp5DJptalhjxwd-V8qoJMXGyioa79b3blZ1a/exec';
         const LIFE_PROFILE_KEY = 'life_online_profile_v1';
-        const LIFE_TERMS_VERSION = '2026-12-29-1';
-        const LIFE_PRIVACY_VERSION = '2026-12-29-1';
+        const LIFE_TERMS_VERSION = '2026-12-29-2';
+        const LIFE_PRIVACY_VERSION = '2026-12-29-2';
         const LIFE_INITIAL_CASH = 1000000;
         let lifeProfile = null;
         let lifePollTimer = null;
@@ -1762,7 +1776,8 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 ? p.guardianConsentRequired === false
                 : p.ageCategory === 'minor' && p.guardianConsentRequired === true && p.guardianConsentConfirmed === true);
             return !!(p && validAgeCategory && p.ageStatusVersion === '2026-11-17-1' &&
-                p.ageConfirmed === true && guardianValid &&
+                p.ageConfirmed === true && typeof p.ageConfirmedAt === 'string' && p.ageConfirmedAt.length > 0 &&
+                guardianValid && (p.ageCategory !== 'minor' || (typeof p.guardianConsentAt === 'string' && p.guardianConsentAt.length > 0)) &&
                 p.youthSafetyMode === (p.ageCategory === 'minor') &&
                 p.termsAccepted === true && p.privacyAccepted === true &&
                 p.termsVersion === LIFE_TERMS_VERSION && p.privacyVersion === LIFE_PRIVACY_VERSION &&
@@ -1806,11 +1821,13 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             if(entry)entry.style.display=selected==='minor'?'grid':'none';
             if(selected==='adult'){
                 if(guardian)guardian.checked=false;
+                const consentAt=document.getElementById('lifeGuardianConsentAt');if(consentAt)consentAt.value='';
                 if(status)status.textContent='18歳以上のため、法定代理人の同意確認は不要です。';
             }else if(selected==='minor'){
                 if(guardian)guardian.checked=false;
+                const consentAt=document.getElementById('lifeGuardianConsentAt');if(consentAt)consentAt.value='';
                 if(status)status.textContent='法定代理人（親権者または未成年後見人）の同意確認が必要です。';
-            }else if(guardian){guardian.checked=false;}
+            }else if(guardian){guardian.checked=false;const consentAt=document.getElementById('lifeGuardianConsentAt');if(consentAt)consentAt.value='';}
         }
 
         function lifeOpenGuardianScreen(){
@@ -1834,6 +1851,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             if(document.getElementById('lifeGuardianScreenCheck')?.checked!==true)return;
             const original=document.getElementById('lifeGuardianConfirm');
             if(original)original.checked=true;
+            const consentAt=document.getElementById('lifeGuardianConsentAt');if(consentAt)consentAt.value=new Date().toISOString();
             const status=document.getElementById('lifeGuardianEntryStatus');
             if(status)status.textContent='法定代理人本人による同意確認済み';
             lifeCloseGuardianScreen();
@@ -1849,7 +1867,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             const terms=document.getElementById('lifeTermsConfirm');if(terms)terms.checked=false;
             const privacy=document.getElementById('lifePrivacyConfirm');if(privacy)privacy.checked=false;
             if(button){button.textContent='同意内容を更新して利用を再開';button.onclick=lifeReconfirmExistingConsent;}
-            if(reg)reg.style.display='flex';
+            if(reg){reg.style.display='flex';document.body.style.overflow='hidden';reg.scrollTop=0;}
             lifeSetStatus('規約・プライバシーポリシーが更新されました。内容を確認し、年齢区分と同意を再確認してください。');
         }
         function lifeReconfirmExistingConsent(){
@@ -1858,16 +1876,18 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             const ageCategory=document.querySelector('input[name="lifeAgeCategory"]:checked')?.value||'';
             const guardianRequired=ageCategory==='minor';
             const guardianConfirmed=document.getElementById('lifeGuardianConfirm')?.checked===true;
+            const guardianConsentAt=document.getElementById('lifeGuardianConsentAt')?.value||'';
             const termsAccepted=document.getElementById('lifeTermsConfirm')?.checked===true;
             const privacyAccepted=document.getElementById('lifePrivacyConfirm')?.checked===true;
             if(!ageCategory){lifeSetStatus('18歳以上か、13歳以上18歳未満かを選択してください。');return;}
-            if(guardianRequired&&!guardianConfirmed){lifeSetStatus('18歳未満の場合は、法定代理人の同意確認が必要です。');return;}
+            if(guardianRequired&&(!guardianConfirmed||!guardianConsentAt)){lifeSetStatus('18歳未満の場合は、法定代理人本人による同意確認が必要です。');return;}
             if(!termsAccepted||!privacyAccepted){lifeSetStatus('利用規約とプライバシーポリシーの両方への同意が必要です。');return;}
             const consentAt=new Date().toISOString();
             const renewed={
-                ...old,ageConfirmed:true,ageCategory,ageStatusVersion:'2026-11-17-1',
+                ...old,ageConfirmed:true,ageConfirmedAt:new Date().toISOString(),ageCategory,ageStatusVersion:'2026-11-17-1',
                 guardianConsentRequired:guardianRequired,
                 guardianConsentConfirmed:guardianRequired?guardianConfirmed:false,
+                guardianConsentAt:guardianRequired?guardianConsentAt:'',
                 youthSafetyMode:guardianRequired,
                 termsAccepted:true,privacyAccepted:true,
                 termsVersion:LIFE_TERMS_VERSION,privacyVersion:LIFE_PRIVACY_VERSION,consentAt
@@ -1876,6 +1896,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 lifeSaveProfile(renewed);
                 lifeProfile=renewed;
                 const reg=document.getElementById('playerRegistration');if(reg)reg.style.display='none';
+                document.body.style.overflow='';
                 const nameInput=document.getElementById('playerNameInput');if(nameInput)nameInput.readOnly=false;
                 const button=document.getElementById('playerRegisterButton');
                 if(button){button.textContent='確認して登録する';button.onclick=registerOnlinePlayer;}
@@ -1888,11 +1909,12 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             const ageCategory=document.querySelector('input[name="lifeAgeCategory"]:checked')?.value||'';
             const ageConfirmed=ageCategory==='adult'||ageCategory==='minor';
             const guardianConfirmed=document.getElementById('lifeGuardianConfirm')?.checked===true;
+            const guardianConsentAt=document.getElementById('lifeGuardianConsentAt')?.value||'';
             const guardianRequired=ageCategory==='minor';
             const termsAccepted=document.getElementById('lifeTermsConfirm')?.checked===true;
             const privacyAccepted=document.getElementById('lifePrivacyConfirm')?.checked===true;
             if(!ageConfirmed){lifeSetStatus('18歳以上か、13歳以上18歳未満かを選択してください。');return;}
-            if(guardianRequired&&!guardianConfirmed){lifeSetStatus('18歳未満の場合は、親権者または未成年後見人などの法定代理人の同意確認が必要です。');return;}
+            if(guardianRequired&&(!guardianConfirmed||!guardianConsentAt)){lifeSetStatus('18歳未満の場合は、法定代理人本人による同意確認が必要です。');return;}
             if(!termsAccepted||!privacyAccepted){lifeSetStatus('利用規約とプライバシーポリシーの両方への同意が必要です。');return;}
             const name=(document.getElementById('playerNameInput')?.value||'').trim();
             if(name.length<1||name.length>16){lifeSetStatus('利用者名は1〜16文字で入力してください。');return;}
@@ -1908,9 +1930,10 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             const consentAt=new Date().toISOString();
             const profile={
                 playerId:lifeNewPlayerId(),token:lifeRandomToken(),name,createdAt:consentAt,
-                ageConfirmed:true,ageCategory,ageStatusVersion:'2026-11-17-1',
+                ageConfirmed:true,ageConfirmedAt:consentAt,ageCategory,ageStatusVersion:'2026-11-17-1',
                 guardianConsentRequired:guardianRequired,
                 guardianConsentConfirmed:guardianRequired?guardianConfirmed:false,
+                guardianConsentAt:guardianRequired?guardianConsentAt:'',
                 termsAccepted:true,privacyAccepted:true,
                 youthSafetyMode:ageCategory==='minor',
                 termsVersion:LIFE_TERMS_VERSION,privacyVersion:LIFE_PRIVACY_VERSION,
@@ -1922,6 +1945,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 lifeSetStatus('利用者情報を登録しています...');
                 const result=await lifeApi('register',{playerId:profile.playerId,token:profile.token,name:profile.name});
                 document.getElementById('playerRegistration').style.display='none';
+                document.body.style.overflow='';
                 applyOnlineSnapshot(result.snapshot);startLifePolling();initTradeIdentifier();
                 renderDashboard();renderMarketGrid();
                 alert('登録が完了しました。利用者ID：'+profile.playerId+'\\nIDは復旧用に保存してください。');
@@ -2051,6 +2075,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
             setInterval(updateMarketTimeAndStatus,1000);
             if(!lifeProfile){
                 document.getElementById('playerRegistration').style.display='flex';
+                document.body.style.overflow='hidden';
                 // 登録前も公開市場データを5秒ごとに同期する。
                 startPublicMarketPolling();
                 return;
@@ -2273,7 +2298,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                 <p>1. 利用者は、自身が利用する端末、ブラウザおよび通信環境を用意し、自らの責任で本サービスを利用するものとします。</p>
                 <p>2. 本サービスを利用できるのは、利用開始時点で満13歳以上の方に限ります。13歳未満の方は、保護者の同意の有無にかかわらず、登録および利用できません。</p>
                 <p>3. 18歳未満の方は、登録および利用を開始する前に、法定代理人（親権者または未成年後見人）に本サービスの内容、本規約およびプライバシーポリシーを確認してもらい、利用について同意を得なければなりません。法定代理人の同意を得られない場合は利用できません。</p>
-                <p>4. 登録時には、13歳以上であること、および18歳未満の場合は法定代理人の同意を得ていることを、画面上のチェック欄で確認します。利用者は、法定代理人本人の意思を確認したうえでチェックしてください。虚偽の確認をしてはなりません。運営者が年齢要件または法定代理人の同意の確認に疑義があると判断した場合、追加確認、利用停止または登録抹消を行うことがあります。</p>
+                <p>4. 登録時には年齢区分を選択し、18歳未満の場合は法定代理人専用画面で同意確認を行います。この画面上の確認は法定代理人本人による申告であり、公的身分証等による本人確認を行うものではありません。虚偽の確認をしてはなりません。運営者が年齢要件または法定代理人の同意の確認に疑義があると判断した場合、追加確認、利用停止または登録抹消を行うことがあります。</p>
                 <p>5. 本サービスは、すべての端末、OS、ブラウザまたは通信環境での動作を保証するものではありません。端末やブラウザの設定、通信状況、外部サービスの仕様変更等により、一部機能が利用できない場合があります。</p>
 
                 <h3>第4条（利用者登録・表示名）</h3>
@@ -2383,7 +2408,7 @@ document.documentElement.classList.add('bid-auth-pending');</script>
                     <li><strong>問い合わせ情報：</strong>利用者が問い合わせ窓口を通じて任意に送信した内容や、対応に必要な情報</li>
                 </ul>
                 <p>本サービスは、利用者に対して、住所、電話番号、学校名、実名、メールアドレス等を表示名として登録することを求めるものではありません。利用者は、表示名や問い合わせ内容に不要な個人情報を含めないでください。</p>
-                <p>登録時には、利用者本人による「13歳以上であること」の確認、および18歳未満の場合の「法定代理人（親権者または未成年後見人）の同意を得ていること」の確認を求めます。このチェック欄は登録画面での確認に使用し、生年月日や本人確認書類の入力・送信は求めません。</p>
+                <p>登録時には、利用者本人による「13歳以上であること」の確認、および18歳未満の場合の「法定代理人（親権者または未成年後見人）の同意を得ていること」の確認を求めます。この画面上の確認は申告に基づくものであり、年齢や法定代理人の本人確認を保証するものではありません。生年月日や本人確認書類の入力・送信は求めません。</p>
 
                 <h3>第3条（情報の取得方法）</h3>
                 <p>1. 利用者登録情報およびシミュレーション情報は、利用者による登録、注文、売買その他の操作に応じて取得・更新されます。</p>
