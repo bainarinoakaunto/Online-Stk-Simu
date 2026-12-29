@@ -418,27 +418,7 @@
 </style>
 
 
-    <!-- B! ID authentication gate: the LIFE player account remains separate. -->
-    <style id="bid-auth-gate-style">
-      html.bid-auth-pending body > *:not(#bid-auth-screen) { visibility: hidden !important; }
-      #bid-auth-screen {
-        position: fixed; inset: 0; z-index: 20000; display: flex;
-        align-items: center; justify-content: center; padding: 24px;
-        background: #f3f7fc; color: #20334d; font-family: system-ui,-apple-system,"Yu Gothic",Meiryo,sans-serif;
-      }
-      #bid-auth-screen .bid-auth-card {
-        width: min(420px,100%); padding: 28px; border: 1px solid #dce6f2;
-        border-radius: 16px; background: #fff; text-align: center;
-        box-shadow: 0 12px 40px rgba(36,75,125,.12);
-      }
-      #bid-auth-screen .bid-auth-mark { font-size: 1.35rem; font-weight: 900; color: #1767c4; }
-      #bid-auth-screen p { margin: 12px 0 0; color: #6d7e93; line-height: 1.7; font-size: .9rem; }
-      #bid-auth-screen .bid-auth-spinner {
-        width: 26px; height: 26px; margin: 20px auto 0; border: 3px solid #dce6f2;
-        border-top-color: #1976e8; border-radius: 50%; animation: bidAuthSpin .8s linear infinite;
-      }
-      @keyframes bidAuthSpin { to { transform: rotate(360deg); } }
-    
+    <style>
 /* ===== 端末最適化設定 ===== */
 .device-opt-btn{background:#20334d!important;border:1px solid #41658f!important;color:#eaf3ff!important}
 #deviceOptModal{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:14px}
@@ -496,8 +476,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (status && modelList) status.textContent = '端末機種候補 ' + modelList.options.length + ' 件、CPU検索候補 ' + (cpuList ? cpuList.options.length : 0) + ' 件を読み込みました。正確な型番が見つからない場合は直接入力できます。';
 });
 
-document.documentElement.classList.add('bid-auth-pending');</script>
-    <script src="https://bainarinoakaunto.github.io/b-id/b-id.js"></script>
+</script>
 
 
 <style id="sns-law-policy-modal-style">
@@ -566,8 +545,6 @@ document.documentElement.classList.add('bid-auth-pending');</script>
     <button type="button" onclick="document.getElementById('sns-law-policy-modal').style.display='none'">確認して閉じる</button>
   </div>
 </div>
-
-<div id="bid-auth-screen" role="status" aria-live="polite"><div class="bid-auth-card"><div class="bid-auth-mark">B! ID</div><p>ログイン状態を確認しています。<br>確認後、株シミュレーターを開きます。</p><div class="bid-auth-spinner" aria-hidden="true"></div></div></div>
 
     <header><div class="logo">
   <span class="life-mark">￥</span>
@@ -2196,46 +2173,15 @@ document.documentElement.classList.add('bid-auth-pending');</script>
         const originalInitAppForBackup=initApp;
 
         window.addEventListener('load', function () {
-            // 先にBAINARIの稼働状況を確認し、メンテナンス中ならログイン・本体起動を行わない。
+            // BAINARIの稼働状況を確認し、メンテナンス中でなければアプリ本体を起動する。
             Promise.resolve(window.BAINARI_STATUS_READY).then(function (statusResult) {
                 if (statusResult === 'maintenance') {
-                    // 認証待機レイヤーを解除し、先に生成されたメンテナンス画面を表示する。
-                    document.documentElement.classList.remove('bid-auth-pending');
-                    var maintenanceGate = document.getElementById('bid-auth-screen');
-                    if (maintenanceGate) maintenanceGate.remove();
                     return; // メンテナンス中はアプリ本体を起動しない。
                 }
-
-                // 2026年12月25日まではB! ID認証を一時的に省略する。
-                // 株シミュレーター側のプレイヤー登録・年齢確認・利用規約同意は従来どおり必要。
-                // 期限は日本時間の2026年12月26日 00:00。
-                var bidTemporaryFreeUntil = Date.parse('2026-12-26T00:00:00+09:00');
-                if (Date.now() < bidTemporaryFreeUntil) {
-                    document.documentElement.classList.remove('bid-auth-pending');
-                    var temporaryGate = document.getElementById('bid-auth-screen');
-                    if (temporaryGate) temporaryGate.remove();
-                    initApp();
-
-                    return;
-                }
-
-                // 期限終了後は通常どおりB! ID認証を必須にする。
-                // LIFE playerId, profile, consent, rankings and trading data remain separate.
-                if (!window.BID || typeof BID.requireLogin !== 'function') {
-                    document.getElementById('bid-auth-screen').innerHTML =
-                        '<div class="bid-auth-card"><div class="bid-auth-mark">B! ID</div><p>B! IDを読み込めませんでした。通信環境を確認して、ページを再読み込みしてください。</p></div>';
-                    return;
-                }
-                BID.requireLogin().then(function () {
-                    document.documentElement.classList.remove('bid-auth-pending');
-                    var gate = document.getElementById('bid-auth-screen');
-                    if (gate) gate.remove();
-                    initApp();
-
-                }).catch(function () {
-                    document.getElementById('bid-auth-screen').innerHTML =
-                        '<div class="bid-auth-card"><div class="bid-auth-mark">B! ID</div><p>ログイン確認に失敗しました。時間をおいて再読み込みしてください。</p></div>';
-                });
+                initApp();
+            }).catch(function () {
+                // 稼働状況の確認に失敗した場合も、既存のアプリ起動処理は継続する。
+                initApp();
             });
         });
     </script>
