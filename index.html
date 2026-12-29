@@ -2745,5 +2745,50 @@ document.documentElement.classList.add('bid-auth-pending');</script>
 })();
 </script>
 
+
+<style>
+#lifeOsSecurityGate{display:none;position:fixed;inset:0;z-index:30000;background:#f2f5fa;color:#20334d;align-items:center;justify-content:center;padding:22px;text-align:center}
+#lifeOsSecurityGate .life-os-card{width:min(560px,100%);background:#fff;border:1px solid #d9e3ef;border-radius:16px;padding:28px;box-shadow:0 15px 45px #1b355522}
+#lifeOsSecurityGate h2{color:#174d8d;margin:0 0 12px;font-size:1.35rem}
+#lifeOsSecurityGate p{line-height:1.8;font-size:.92rem}
+</style>
+<section id="lifeOsSecurityGate" role="alertdialog" aria-modal="true" aria-labelledby="lifeOsGateTitle">
+ <div class="life-os-card">
+  <h2 id="lifeOsGateTitle">このOSバージョンには対応していません</h2>
+  <p id="lifeOsGateMessage">安全にご利用いただくため、対応OSへのアップデートが必要です。</p>
+  <p>OSを最新の対応バージョンへ更新してから、もう一度アクセスしてください。</p>
+ </div>
+</section>
+<script>
+(function(){
+ 'use strict';
+ const ua=navigator.userAgent||'';
+ function block(message){
+  function show(){
+   const gate=document.getElementById('lifeOsSecurityGate');
+   if(gate){document.getElementById('lifeOsGateMessage').textContent=message;gate.style.display='flex';}
+   document.documentElement.style.overflow='hidden';
+   document.body.style.overflow='hidden';
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+ }
+ // iPhone / iPod: iOS 17以降のみ許可
+ const iosMatch=ua.match(/OS (\d+)[._](\d+)(?:[._](\d+))? like Mac OS X/i);
+ const isIPhone=/iPhone|iPod/i.test(ua);
+ if(isIPhone&&iosMatch&&Number(iosMatch[1])<17){
+  block('iOS 17以降が必要です。現在のOSはiOS '+iosMatch[1]+'です。アップデートしてからご利用ください。');return;
+ }
+ // iPadOSはデスクトップ表示時にOSバージョンがUAから隠されるため、誤判定で遮断しない。
+ // サポート終了済み・著しく古いOSは既知のUA情報で利用を制限する。
+ const android=ua.match(/Android\s([0-9]+)(?:\.([0-9]+))?/i);
+ if(android&&Number(android[1])<10){block('Android 10以降が必要です。現在のOSは古いため、ご利用を制限しています。');return;}
+ const win=ua.match(/Windows NT\s([0-9.]+)/i);
+ if(win&&['5.1','5.2','6.0','6.1','6.2','6.3'].includes(win[1])){block('このWindowsバージョンはサポート対象外です。Windows 10以降の対応環境をご利用ください。');return;}
+ const mac=ua.match(/Mac OS X\s([0-9_]+)/i);
+ if(mac){const v=mac[1].split('_').map(Number);if(v[0]<12){block('macOS 12以降が必要です。OSをアップデートしてからご利用ください。');return;}}
+ // OS偽装・改造・脱獄やUAの書き換えはブラウザだけでは確実に検出できない。
+})();
+</script>
+
 </body>
 </html>
